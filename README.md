@@ -34,20 +34,39 @@
 
 ## Стек
 
-- Разное
+- TypeScript, React, Vite, Express
+- TypeSpec → OpenAPI → сгенерированный TypeScript SDK
 
 ## Установка
-
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
 
 ```bash
 git clone https://github.com/enerty100500/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
+mise trust
+mise install
+mise run install
 ```
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+Запустите backend и frontend в отдельных терминалах:
+
+```bash
+mise run dev:api
+mise run dev:web
+```
+
+Для генерации OpenAPI-спецификации и клиентского SDK выполните:
+
+```bash
+pnpm generate
+```
+
+Все проверки запускаются одной командой:
+
+```bash
+mise run check
+```
 
 ---
 
