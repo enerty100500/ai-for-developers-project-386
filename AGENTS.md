@@ -6,3 +6,17 @@
 - `tsp/main.tsp` is the API contract. `pnpm generate` emits OpenAPI under `openapi/` and the TypeScript SDK under `apps/web/src/api/generated/`; regenerate rather than hand-editing generated files.
 - Do not edit, delete, or rename `.github/workflows/hexlet-check.yml`; it is generated and managed by Hexlet. `.github/workflows/ci.yml` runs `pnpm check`.
 - Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specifications live in this repository's GitHub Issues; use `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the five canonical triage labels configured for this repository. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+This is currently a single-context repository; use root `GLOSSARY.md` and `docs/adr/` when they exist. See `docs/agents/domain.md`.
