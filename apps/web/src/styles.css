@@ -1,0 +1,169 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f6f8f3;
+  color: #172e28;
+  font-family: system-ui, sans-serif;
+}
+
+.landing {
+  min-height: 100vh;
+  padding-inline: clamp(1.25rem, 5vw, 4.5rem);
+  background: radial-gradient(ellipse at 85% 4%, #dceee4, transparent 38rem);
+}
+
+.landing-header,
+.landing-layout {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+}
+
+.landing-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 1.5rem;
+  border-bottom: 1px solid #cadbd1;
+  font-weight: 650;
+}
+
+.brand-icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: #dceee4;
+  color: #185b49;
+}
+
+.landing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 5.5vw, 5rem);
+  padding-block: clamp(3rem, 11vh, 8rem);
+}
+
+.eyebrow {
+  margin: 0 0 1.25rem;
+  color: #286452;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 5.2vw, 4.4rem);
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+}
+
+.intro h1 span {
+  display: block;
+  color: #286452;
+}
+
+.intro-description {
+  max-width: 46ch;
+  margin: 1.5rem 0 2rem;
+  color: #40594e;
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+
+.booking-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  min-height: 3.25rem;
+  padding: 0.75rem 1.375rem;
+  border-radius: 0.75rem;
+  background: #185b49;
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.booking-link:hover {
+  background: #103f33;
+}
+
+.booking-link:focus-visible {
+  outline: 3px solid #185b49;
+  outline-offset: 4px;
+}
+
+.booking-note {
+  margin: 0.875rem 0 0;
+  color: #4b6257;
+  font-size: 0.875rem;
+}
+
+.booking-guide {
+  padding: clamp(1.5rem, 3.5vw, 2.75rem);
+  border-radius: 1.5rem;
+  background: linear-gradient(145deg, #1a5143, #112f28);
+  box-shadow: 0 1rem 2.5rem #172e2826;
+  color: #fff;
+}
+
+.booking-guide h2 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.5rem, 2.3vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.booking-steps {
+  margin: 0;
+  padding-inline-start: 1.75rem;
+}
+
+.booking-steps li {
+  padding: 1.125rem 0 1.125rem 0.375rem;
+}
+
+.booking-steps li + li {
+  border-top: 1px solid #ffffff36;
+}
+
+.booking-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.booking-steps li::marker {
+  color: #b7e7c7;
+  font-weight: 700;
+}
+
+.booking-steps h3 {
+  margin: 0 0 0.375rem;
+  font-size: 1rem;
+}
+
+.booking-steps p {
+  margin: 0;
+  color: #d8ebe1;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.booking-page {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 2rem clamp(1.25rem, 5vw, 4.5rem);
+}
+
+@media (max-width: 52rem) {
+  .landing-layout {
+    grid-template-columns: 1fr;
+    padding-block: 2.75rem 3.25rem;
+  }
+}
