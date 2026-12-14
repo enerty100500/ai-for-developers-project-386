@@ -36,6 +36,7 @@
 
 - TypeScript, React, Vite, Express
 - TypeSpec → OpenAPI → сгенерированный TypeScript SDK
+- SQLite для каталога типов встреч
 
 ## Установка
 
@@ -55,6 +56,11 @@ mise run install
 mise run dev:api
 mise run dev:web
 ```
+
+API сохраняет типы встреч в `calendar.sqlite` в текущем каталоге. Путь можно
+переопределить переменной `DATABASE_PATH`. Новая база содержит пустой каталог.
+Если API запущен на другом порту, задайте `API_PROXY_TARGET` при запуске Vite
+(по умолчанию `http://127.0.0.1:3000`).
 
 Для генерации OpenAPI-спецификации и клиентского SDK выполните:
 

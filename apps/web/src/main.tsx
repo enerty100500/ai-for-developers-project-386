@@ -1,5 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { BookingPage } from "./BookingPage.js";
 import "./styles.css";
 
 function LandingPage() {
@@ -54,12 +55,7 @@ function LandingPage() {
 
 function App() {
   if (window.location.pathname === "/booking") {
-    return (
-      <main className="booking-page">
-        <h1>Запись на встречу</h1>
-        <p>Онлайн-запись пока недоступна.</p>
-      </main>
-    );
+    return <BookingPage />;
   }
 
   return <LandingPage />;
