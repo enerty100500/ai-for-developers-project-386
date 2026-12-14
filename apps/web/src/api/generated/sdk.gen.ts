@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { CreateEventTypeData, CreateEventTypeErrors, CreateEventTypeResponses, HealthData, HealthResponses, ListEventTypesData, ListEventTypesErrors, ListEventTypesResponses } from './types.gen.js';
+import type { CreateEventTypeData, CreateEventTypeErrors, CreateEventTypeResponses, HealthData, HealthResponses, ListEventTypesData, ListEventTypesErrors, ListEventTypeSlotsData, ListEventTypeSlotsErrors, ListEventTypeSlotsResponses, ListEventTypesResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -28,5 +28,7 @@ export const createEventType = <ThrowOnError extends boolean = false>(options: O
         ...options.headers
     }
 });
+
+export const listEventTypeSlots = <ThrowOnError extends boolean = false>(options: Options<ListEventTypeSlotsData, ThrowOnError>): RequestResult<ListEventTypeSlotsResponses, ListEventTypeSlotsErrors, ThrowOnError> => (options.client ?? client).get<ListEventTypeSlotsResponses, ListEventTypeSlotsErrors, ThrowOnError>({ url: '/event-types/{eventTypeId}/slots', ...options });
 
 export const health = <ThrowOnError extends boolean = false>(options?: Options<HealthData, ThrowOnError>): RequestResult<HealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthResponses, unknown, ThrowOnError>({ url: '/health', ...options });

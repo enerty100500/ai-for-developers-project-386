@@ -60,3 +60,26 @@ model EventTypeIdTaken {
   @statusCode statusCode: 409;
   @body body: Error<"EVENT_TYPE_ID_TAKEN">;
 }
+
+model AvailableSlot {
+  startsAt: utcDateTime;
+  endsAt: utcDateTime;
+}
+
+model EventTypeAvailability {
+  dateFrom: plainDate;
+  dateTo: plainDate;
+  timeZone: "Europe/Moscow";
+  slots: AvailableSlot[];
+}
+
+@error
+model EventTypeNotFound {
+  @statusCode statusCode: 404;
+  @body body: Error<"EVENT_TYPE_NOT_FOUND">;
+}
+
+@route("/event-types/{eventTypeId}/slots")
+@get
+op listEventTypeSlots(@path eventTypeId: string):
+  EventTypeAvailability | EventTypeNotFound | TemporaryUnavailable;

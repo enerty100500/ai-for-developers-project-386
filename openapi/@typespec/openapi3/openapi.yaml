@@ -113,6 +113,62 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EventType'
+  /event-types/{eventTypeId}/slots:
+    get:
+      operationId: listEventTypeSlots
+      parameters:
+        - name: eventTypeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventTypeAvailability'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - EVENT_TYPE_NOT_FOUND
+                  message:
+                    type: string
+                  fieldErrors:
+                    type: object
+                    additionalProperties:
+                      type: string
+        '503':
+          description: Service unavailable.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - TEMPORARY_UNAVAILABLE
+                  message:
+                    type: string
+                  fieldErrors:
+                    type: object
+                    additionalProperties:
+                      type: string
   /health:
     get:
       operationId: health
@@ -133,6 +189,18 @@ paths:
                   - status
 components:
   schemas:
+    AvailableSlot:
+      type: object
+      required:
+        - startsAt
+        - endsAt
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
     EventType:
       type: object
       required:
@@ -153,6 +221,28 @@ components:
           type: integer
           minimum: 1
           maximum: 9007199254740991
+    EventTypeAvailability:
+      type: object
+      required:
+        - dateFrom
+        - dateTo
+        - timeZone
+        - slots
+      properties:
+        dateFrom:
+          type: string
+          format: date
+        dateTo:
+          type: string
+          format: date
+        timeZone:
+          type: string
+          enum:
+            - Europe/Moscow
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailableSlot'
 servers:
   - url: /
     description: Same origin
