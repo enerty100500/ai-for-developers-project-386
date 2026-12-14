@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/enerty100500/ai-for-developers-project-386/compare/v1.0.0...v1.1.0) (2026-12-14)
+
+
+### Features
+
+* add Railway Docker deployment ([#9](https://github.com/enerty100500/ai-for-developers-project-386/issues/9)) ([8f8ef5e](https://github.com/enerty100500/ai-for-developers-project-386/commit/8f8ef5e53bee61f87aaef92ea8da18e74f2668d2))
+* Docker deployment to Railway (Hexlet step 7) ([d106178](https://github.com/enerty100500/ai-for-developers-project-386/commit/d1061782010556294f1eb58cb8d08802748bd617))
+
 ## 1.0.0 (2026-12-14)
 
 
