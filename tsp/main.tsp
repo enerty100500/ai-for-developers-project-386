@@ -35,3 +35,29 @@ model TemporaryUnavailable {
 @route("/event-types")
 @get
 op listEventTypes(): EventType[] | TemporaryUnavailable;
+
+model AvailableSlot {
+  startsAt: utcDateTime;
+  endsAt: utcDateTime;
+}
+
+model EventTypeAvailability {
+  dateFrom: plainDate;
+  dateTo: plainDate;
+  timeZone: "Europe/Moscow";
+  slots: AvailableSlot[];
+}
+
+@error
+model EventTypeNotFound {
+  @statusCode statusCode: 404;
+  @body body: {
+    code: "EVENT_TYPE_NOT_FOUND";
+    message: string;
+  };
+}
+
+@route("/event-types/{eventTypeId}/slots")
+@get
+op listEventTypeSlots(@path eventTypeId: string):
+  EventTypeAvailability | EventTypeNotFound | TemporaryUnavailable;

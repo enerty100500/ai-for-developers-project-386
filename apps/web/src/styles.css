@@ -161,6 +161,20 @@ body {
   padding: 2rem clamp(1.25rem, 5vw, 4.5rem);
 }
 
+.booking-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin: 1rem 0;
+  border: 1px solid #cadbd1;
+}
+
+.booking-times label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 @media (max-width: 52rem) {
   .landing-layout {
     grid-template-columns: 1fr;

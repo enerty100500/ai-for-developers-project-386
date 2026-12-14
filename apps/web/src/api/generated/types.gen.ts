@@ -4,11 +4,23 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type AvailableSlot = {
+    startsAt: string;
+    endsAt: string;
+};
+
 export type EventType = {
     id: string;
     title: string;
     description: string;
     durationMinutes: number;
+};
+
+export type EventTypeAvailability = {
+    dateFrom: string;
+    dateTo: string;
+    timeZone: 'Europe/Moscow';
+    slots: Array<AvailableSlot>;
 };
 
 export type ListEventTypesData = {
@@ -38,6 +50,43 @@ export type ListEventTypesResponses = {
 };
 
 export type ListEventTypesResponse = ListEventTypesResponses[keyof ListEventTypesResponses];
+
+export type ListEventTypeSlotsData = {
+    body?: never;
+    path: {
+        eventTypeId: string;
+    };
+    query?: never;
+    url: '/event-types/{eventTypeId}/slots';
+};
+
+export type ListEventTypeSlotsErrors = {
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: {
+        code: 'EVENT_TYPE_NOT_FOUND';
+        message: string;
+    };
+    /**
+     * Service unavailable.
+     */
+    503: {
+        code: 'TEMPORARY_UNAVAILABLE';
+        message: string;
+    };
+};
+
+export type ListEventTypeSlotsError = ListEventTypeSlotsErrors[keyof ListEventTypeSlotsErrors];
+
+export type ListEventTypeSlotsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: EventTypeAvailability;
+};
+
+export type ListEventTypeSlotsResponse = ListEventTypeSlotsResponses[keyof ListEventTypeSlotsResponses];
 
 export type HealthData = {
     body?: never;
