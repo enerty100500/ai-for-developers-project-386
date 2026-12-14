@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createEventType, listBookings, listEventTypes, type Booking } from "./api/generated/index.js";
+import { CalendarMonth, type CalendarDateState } from "./CalendarMonth.js";
 import { SiteHeader } from "./SiteHeader.js";
 
 type Submission =
@@ -12,6 +13,7 @@ type UpcomingBookings =
   | { status: "ready"; bookings: (Booking & { eventTypeTitle: string })[] };
 
 const timeZone = "Europe/Moscow";
+const moscowDateKey = new Intl.DateTimeFormat("sv-SE", { timeZone });
 const moscowDate = new Intl.DateTimeFormat("ru-RU", {
   day: "2-digit",
   month: "2-digit",
@@ -23,10 +25,24 @@ const moscowTime = new Intl.DateTimeFormat("ru-RU", {
   minute: "2-digit",
   timeZone,
 });
+const selectedDateLabel = new Intl.DateTimeFormat("ru-RU", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function getMoscowDateKey(date: Date) {
+  return moscowDateKey.format(date);
+}
 
 export function OwnerPage() {
   const [submission, setSubmission] = useState<Submission>({ status: "idle" });
   const [upcoming, setUpcoming] = useState<UpcomingBookings>({ status: "loading" });
+  const [todayDate] = useState(() => getMoscowDateKey(new Date()));
+  const [selectedDate, setSelectedDate] = useState(todayDate);
+  const [displayMonth, setDisplayMonth] = useState(todayDate.slice(0, 7));
 
   useEffect(() => {
     const request = new AbortController();
@@ -87,6 +103,42 @@ export function OwnerPage() {
     });
   }
 
+  const bookingDateCounts = new Map<string, number>();
+  if (upcoming.status === "ready") {
+    for (const booking of upcoming.bookings) {
+      const date = getMoscowDateKey(new Date(booking.startsAt));
+      bookingDateCounts.set(date, (bookingDateCounts.get(date) ?? 0) + 1);
+    }
+  }
+  const selectedBookings = upcoming.status === "ready"
+    ? upcoming.bookings.filter((booking) => getMoscowDateKey(new Date(booking.startsAt)) === selectedDate)
+    : [];
+  const lastBookingDate = upcoming.status === "ready" && upcoming.bookings.length > 0
+    ? getMoscowDateKey(new Date(upcoming.bookings.at(-1)!.startsAt))
+    : todayDate;
+  const lastNavigableMonth = lastBookingDate.slice(0, 7) > todayDate.slice(0, 7)
+    ? lastBookingDate.slice(0, 7)
+    : todayDate.slice(0, 7);
+  const calendarDateStates = new Map<string, CalendarDateState>();
+  const firstDayOfMonth = Date.parse(`${displayMonth}-01T00:00:00Z`);
+  const daysInMonth = new Date(Date.UTC(
+    Number(displayMonth.slice(0, 4)),
+    Number(displayMonth.slice(5, 7)),
+    0,
+  )).getUTCDate();
+  for (let offset = 0; offset < daysInMonth; offset += 1) {
+    const date = new Date(firstDayOfMonth + offset * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    const count = bookingDateCounts.get(date) ?? 0;
+    const disabled = date < todayDate;
+    calendarDateStates.set(date, {
+      disabled,
+      description: disabled ? "дата уже прошла" : count > 0 ? `${count} встреч` : "встреч нет",
+      count: count > 0 ? count : undefined,
+    });
+  }
+
   return (
     <div className="site-page">
       <SiteHeader showHomeLink />
@@ -101,24 +153,43 @@ export function OwnerPage() {
             <p role="alert">Предстоящие записи пока недоступны. Попробуйте позже.</p>
           )}
           {upcoming.status === "ready" && (
-            upcoming.bookings.length === 0 ? (
-              <p className="empty-state">Пока нет предстоящих записей.</p>
-            ) : (
-              <ul className="owner-booking-list">
-                {upcoming.bookings.map((booking) => {
-                  const start = new Date(booking.startsAt);
-                  const end = new Date(booking.endsAt);
-                  return (
-                    <li key={booking.id}>
-                      <h3>{booking.eventTypeTitle}</h3>
-                      <p>{moscowDate.format(start)}, {moscowTime.format(start)}–{moscowTime.format(end)} МСК</p>
-                      <p>{booking.guestName} · {booking.guestEmail}</p>
-                      {booking.comment && <p>{booking.comment}</p>}
-                    </li>
-                  );
-                })}
-              </ul>
-            )
+            <div className="owner-calendar-layout">
+              <CalendarMonth
+                ariaLabel="Календарь предстоящих встреч"
+                month={displayMonth}
+                selectedDate={selectedDate}
+                dateStates={calendarDateStates}
+                canGoToPreviousMonth={displayMonth > todayDate.slice(0, 7)}
+                canGoToNextMonth={displayMonth < lastNavigableMonth}
+                onSelectDate={setSelectedDate}
+                onChangeMonth={(month) => {
+                  setDisplayMonth(month);
+                  const firstDate = `${month}-01`;
+                  setSelectedDate(firstDate < todayDate ? todayDate : firstDate);
+                }}
+              />
+              <div className="owner-day-bookings" aria-live="polite">
+                <h3>{selectedDateLabel.format(Date.parse(`${selectedDate}T00:00:00Z`))}</h3>
+                {selectedBookings.length === 0 ? (
+                  <p className="empty-state">На эту дату встреч нет.</p>
+                ) : (
+                  <ul className="owner-booking-list">
+                    {selectedBookings.map((booking) => {
+                      const start = new Date(booking.startsAt);
+                      const end = new Date(booking.endsAt);
+                      return (
+                        <li key={booking.id}>
+                          <h4>{booking.eventTypeTitle}</h4>
+                          <p>{moscowDate.format(start)}, {moscowTime.format(start)}–{moscowTime.format(end)} МСК</p>
+                          <p>{booking.guestName} · {booking.guestEmail}</p>
+                          {booking.comment && <p>{booking.comment}</p>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
           )}
         </section>
         <section>

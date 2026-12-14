@@ -8,6 +8,7 @@ import {
   type EventType,
   type EventTypeAvailability,
 } from "./api/generated/index.js";
+import { CalendarMonth, type CalendarDateState } from "./CalendarMonth.js";
 import { SiteHeader } from "./SiteHeader.js";
 
 type Catalog =
@@ -50,6 +51,7 @@ function BookingCalendar({
   const [selectedSlot, setSelectedSlot] = useState<AvailableSlot>();
   const [showForm, setShowForm] = useState(false);
   const [submission, setSubmission] = useState<Submission>({ status: "idle" });
+  const [displayMonth, setDisplayMonth] = useState(initialAvailability.dateFrom.slice(0, 7));
   const { dateFrom, dateTo, slots, timeZone } = availability;
   const moscowDate = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone });
   const timeLabel = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone });
@@ -62,6 +64,27 @@ function BookingCalendar({
   }
   for (const slot of slots) {
     dates.get(moscowDate.format(Date.parse(slot.startsAt)))?.push(slot);
+  }
+
+  const calendarDateStates = new Map<string, CalendarDateState>();
+  const firstDayOfMonth = Date.parse(`${displayMonth}-01T00:00:00Z`);
+  const daysInMonth = new Date(Date.UTC(
+    Number(displayMonth.slice(0, 4)),
+    Number(displayMonth.slice(5, 7)),
+    0,
+  )).getUTCDate();
+  for (let offset = 0; offset < daysInMonth; offset += 1) {
+    const date = new Date(firstDayOfMonth + offset * DAY).toISOString().slice(0, 10);
+    if (date < dateFrom || date > dateTo) {
+      continue;
+    }
+
+    const availableCount = dates.get(date)?.length ?? 0;
+    calendarDateStates.set(date, {
+      disabled: availableCount === 0,
+      description: availableCount === 0 ? "нет свободного времени" : "доступно",
+      available: availableCount > 0,
+    });
   }
 
   const slotsOnSelectedDate = dates.get(selectedDate) ?? [];
@@ -82,6 +105,12 @@ function BookingCalendar({
         throwOnError: true,
       });
       setAvailability(data);
+      if (!data.slots.some((slot) => moscowDate.format(Date.parse(slot.startsAt)) === selectedDate)) {
+        setSelectedDate("");
+      }
+      if (displayMonth < data.dateFrom.slice(0, 7) || displayMonth > data.dateTo.slice(0, 7)) {
+        setDisplayMonth(data.dateFrom.slice(0, 7));
+      }
       setSubmission({ status: "error", message });
     } catch {
       setSubmission({ status: "refresh-error", message });
@@ -146,28 +175,34 @@ function BookingCalendar({
             Обновить свободное время
           </button>
         </>
-      ) : slots.length === 0 ? (
-        <p>На ближайшие 14 дней свободного времени нет.</p>
       ) : (
-        <label>
-          Дата встречи{" "}
-          <select
-            value={slotsOnSelectedDate.length > 0 ? selectedDate : ""}
-            disabled={isPending}
-            onChange={(event) => {
-              setSelectedDate(event.target.value);
+        <>
+          <CalendarMonth
+            ariaLabel="Календарь доступных дат"
+            month={displayMonth}
+            selectedDate={selectedDate}
+            dateStates={calendarDateStates}
+            canGoToPreviousMonth={displayMonth > dateFrom.slice(0, 7)}
+            canGoToNextMonth={displayMonth < dateTo.slice(0, 7)}
+            onSelectDate={(date) => {
+              setSelectedDate(date);
               setSelectedSlot(undefined);
+              setSubmission({ status: "idle" });
             }}
-          >
-            <option value="">Выберите дату</option>
-            {[...dates].map(([date, daySlots]) => (
-              <option key={date} value={date} disabled={daySlots.length === 0}>
-                {formatCalendarDate(date)}
-                {daySlots.length === 0 ? " — нет свободного времени" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChangeMonth={(month) => {
+              setDisplayMonth(month);
+              setSelectedDate("");
+              setSelectedSlot(undefined);
+              setSubmission({ status: "idle" });
+            }}
+          />
+          {slots.length === 0 && (
+            <p className="empty-state">На ближайшие 14 дней свободного времени нет.</p>
+          )}
+          {slots.length > 0 && !selectedDate && (
+            <p className="calendar-prompt">Выберите доступную дату, чтобы увидеть свободное время.</p>
+          )}
+        </>
       )}
       {submission.status !== "refresh-error" && slotsOnSelectedDate.length > 0 && (
         <fieldset className="booking-times" disabled={isPending}>
