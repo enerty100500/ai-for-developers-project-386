@@ -1,4 +1,5 @@
 import express from "express";
+import { fileURLToPath } from "node:url";
 import {
   getAvailableSlots,
   getBookingSchedule,
@@ -88,6 +89,23 @@ export function createApp(database = openDatabase(":memory:"), now = Date.now) {
       });
     }
   });
+
+  if (process.env.NODE_ENV === "production") {
+    const webDistPath = fileURLToPath(new URL("../../web/dist", import.meta.url));
+    app.use(express.static(webDistPath));
+    app.get("/{*path}", (request, response, next) => {
+      if (request.path.startsWith("/event-types") || request.path.startsWith("/bookings")) {
+        next();
+        return;
+      }
+
+      response.sendFile("index.html", { root: webDistPath }, (error) => {
+        if (error) {
+          next(error);
+        }
+      });
+    });
+  }
 
   return app;
 }
