@@ -25,6 +25,9 @@ export type ListEventTypesErrors = {
     503: {
         code: 'TEMPORARY_UNAVAILABLE';
         message: string;
+        fieldErrors?: {
+            [key: string]: string;
+        };
     };
 };
 
@@ -38,6 +41,57 @@ export type ListEventTypesResponses = {
 };
 
 export type ListEventTypesResponse = ListEventTypesResponses[keyof ListEventTypesResponses];
+
+export type CreateEventTypeData = {
+    body: EventType;
+    path?: never;
+    query?: never;
+    url: '/event-types';
+};
+
+export type CreateEventTypeErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: {
+        code: 'INVALID_INPUT';
+        message: string;
+        fieldErrors?: {
+            [key: string]: string;
+        };
+    };
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: {
+        code: 'EVENT_TYPE_ID_TAKEN';
+        message: string;
+        fieldErrors?: {
+            [key: string]: string;
+        };
+    };
+    /**
+     * Service unavailable.
+     */
+    503: {
+        code: 'TEMPORARY_UNAVAILABLE';
+        message: string;
+        fieldErrors?: {
+            [key: string]: string;
+        };
+    };
+};
+
+export type CreateEventTypeError = CreateEventTypeErrors[keyof CreateEventTypeErrors];
+
+export type CreateEventTypeResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: EventType;
+};
+
+export type CreateEventTypeResponse = CreateEventTypeResponses[keyof CreateEventTypeResponses];
 
 export type HealthData = {
     body?: never;

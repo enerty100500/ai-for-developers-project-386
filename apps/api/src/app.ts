@@ -1,8 +1,10 @@
 import express from "express";
+import { eventTypeCreation } from "./create-event-type.js";
 import { openDatabase } from "./database.js";
 
 export function createApp(database = openDatabase(":memory:")) {
   const app = express();
+  app.use("/event-types", eventTypeCreation(database));
   const listEventTypes = database.prepare(`
     SELECT id, title, description, duration_minutes AS durationMinutes
     FROM event_types

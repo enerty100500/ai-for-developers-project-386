@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { BookingPage } from "./BookingPage.js";
+import { OwnerPage } from "./OwnerPage.js";
 import "./styles.css";
 
 function LandingPage() {
@@ -29,6 +30,7 @@ function LandingPage() {
             <span aria-hidden="true">→</span>
           </a>
           <p className="booking-note">Онлайн-запись ещё готовится.</p>
+          <p className="booking-note"><a href="/owner">Календарь владельца</a></p>
         </div>
 
         <section className="booking-guide" aria-labelledby="booking-guide-heading">
@@ -54,6 +56,10 @@ function LandingPage() {
 }
 
 function App() {
+  if (window.location.pathname === "/owner") {
+    return <OwnerPage />;
+  }
+
   if (window.location.pathname === "/booking") {
     return <BookingPage />;
   }

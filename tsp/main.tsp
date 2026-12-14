@@ -16,22 +16,47 @@ op health(): {
 };
 
 model EventType {
+  @minLength(1)
   id: string;
+  @minLength(1)
   title: string;
   description: string;
   @minValue(1)
+  @maxValue(9007199254740991)
   durationMinutes: integer;
+}
+
+model Error<Code extends string> {
+  code: Code;
+  message: string;
+  fieldErrors?: Record<string>;
 }
 
 @error
 model TemporaryUnavailable {
   @statusCode statusCode: 503;
-  @body body: {
-    code: "TEMPORARY_UNAVAILABLE";
-    message: string;
-  };
+  @body body: Error<"TEMPORARY_UNAVAILABLE">;
 }
 
 @route("/event-types")
 @get
 op listEventTypes(): EventType[] | TemporaryUnavailable;
+
+@route("/event-types")
+@post
+op createEventType(@body eventType: EventType): {
+  @statusCode statusCode: 201;
+  @body body: EventType;
+} | InvalidInput | EventTypeIdTaken | TemporaryUnavailable;
+
+@error
+model InvalidInput {
+  @statusCode statusCode: 400;
+  @body body: Error<"INVALID_INPUT">;
+}
+
+@error
+model EventTypeIdTaken {
+  @statusCode statusCode: 409;
+  @body body: Error<"EVENT_TYPE_ID_TAKEN">;
+}
