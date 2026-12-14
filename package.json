@@ -8,9 +8,10 @@
     "dev:web": "vite --config apps/web/vite.config.ts --host 0.0.0.0",
     "build": "pnpm --filter @calendar/web build && pnpm --filter @calendar/api build",
     "test": "node --import tsx --test apps/api/test/*.test.ts",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p apps/api/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
-    "check": "pnpm generate && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "check": "pnpm generate && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e && pnpm build",
     "generate:openapi": "tsp compile tsp/main.tsp --emit @typespec/openapi3 --output-dir openapi",
     "generate:sdk": "openapi-ts -i openapi/@typespec/openapi3/openapi.yaml -o apps/web/src/api/generated --client @hey-api/client-fetch",
     "generate": "pnpm generate:openapi && pnpm generate:sdk"
@@ -18,8 +19,9 @@
   "devDependencies": {
     "@eslint/js": "9.39.1",
     "@hey-api/openapi-ts": "0.99.0",
-    "@types/node": "24.10.1",
+    "@playwright/test": "1.66.0",
     "@types/express": "5.0.6",
+    "@types/node": "24.10.1",
     "@typespec/compiler": "1.18.1",
     "@typespec/http": "1.18.0",
     "@typespec/openapi3": "1.18.0",

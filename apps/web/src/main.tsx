@@ -1,20 +1,14 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { BookingPage } from "./BookingPage.js";
+import { OwnerPage } from "./OwnerPage.js";
+import { SiteHeader } from "./SiteHeader.js";
 import "./styles.css";
 
 function LandingPage() {
   return (
-    <div className="landing">
-      <header className="landing-header">
-        <span className="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-            <rect x="3" y="5" width="18" height="16" rx="3" />
-            <path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4" />
-          </svg>
-        </span>
-        <span>Календарь звонков</span>
-      </header>
-
+    <div className="site-page">
+      <SiteHeader />
       <main className="landing-layout">
         <div className="intro">
           <p className="eyebrow">Запись без регистрации</p>
@@ -27,11 +21,12 @@ function LandingPage() {
             Записаться
             <span aria-hidden="true">→</span>
           </a>
-          <p className="booking-note">Онлайн-запись ещё готовится.</p>
+          <p className="booking-note">Выберите формат встречи и удобное время для записи.</p>
+          <p className="booking-note"><a href="/owner">Календарь владельца</a></p>
         </div>
 
         <section className="booking-guide" aria-labelledby="booking-guide-heading">
-          <h2 id="booking-guide-heading">Как будет работать запись</h2>
+          <h2 id="booking-guide-heading">Как работает запись</h2>
           <ol className="booking-steps">
             <li>
               <h3>Выберите формат встречи</h3>
@@ -53,13 +48,12 @@ function LandingPage() {
 }
 
 function App() {
+  if (window.location.pathname === "/owner") {
+    return <OwnerPage />;
+  }
+
   if (window.location.pathname === "/booking") {
-    return (
-      <main className="booking-page">
-        <h1>Запись на встречу</h1>
-        <p>Онлайн-запись пока недоступна.</p>
-      </main>
-    );
+    return <BookingPage />;
   }
 
   return <LandingPage />;
