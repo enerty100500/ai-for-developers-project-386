@@ -74,6 +74,21 @@ pnpm generate
 mise run check
 ```
 
+## Релизы
+
+При отправке изменений в `main` Release Please создаёт или обновляет release PR
+на основе Conventional Commits (`feat:`, `fix:` и изменений с `BREAKING CHANGE`).
+В PR обновляются версия в корневом `package.json` и `CHANGELOG.md`.
+
+Для встроенного `GITHUB_TOKEN` в **Settings → Actions → General → Workflow permissions**
+должна быть включена опция **Allow GitHub Actions to create and approve pull requests**.
+Если GitHub запросит разрешение на запуск CI для release PR, нажмите **Approve workflows to run**.
+
+Чтобы проверить настройку, после попадания workflow и коммита с `feat:` или `fix:` в `main`
+проверьте успешный запуск `release-please` в Actions. В открытом PR в `main`
+проверьте новую версию в `package.json` и запись о коммите в `CHANGELOG.md`.
+Вливать release PR для этой проверки не требуется.
+
 ---
 
 <details>
