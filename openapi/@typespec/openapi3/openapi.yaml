@@ -4,6 +4,123 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /bookings:
+    post:
+      operationId: createBooking
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - INVALID_INPUT
+                  message:
+                    type: string
+                  fieldErrors:
+                    type: object
+                    additionalProperties:
+                      type: string
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - EVENT_TYPE_NOT_FOUND
+                  message:
+                    type: string
+                  fieldErrors:
+                    type: object
+                    additionalProperties:
+                      type: string
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - SLOT_TAKEN
+                  message:
+                    type: string
+                  fieldErrors:
+                    type: object
+                    additionalProperties:
+                      type: string
+        '422':
+          description: Client error
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - INVALID_SLOT
+                  message:
+                    type: string
+                  fieldErrors:
+                    type: object
+                    additionalProperties:
+                      type: string
+        '503':
+          description: Service unavailable.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - TEMPORARY_UNAVAILABLE
+                  message:
+                    type: string
+                  fieldErrors:
+                    type: object
+                    additionalProperties:
+                      type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
   /event-types:
     get:
       operationId: listEventTypes
@@ -201,6 +318,43 @@ components:
         endsAt:
           type: string
           format: date-time
+    Booking:
+      type: object
+      required:
+        - id
+        - endsAt
+      properties:
+        id:
+          type: string
+        endsAt:
+          type: string
+          format: date-time
+          description: End time computed by the server, in UTC with a Z suffix.
+      allOf:
+        - $ref: '#/components/schemas/BookingInput'
+    BookingInput:
+      type: object
+      required:
+        - eventTypeId
+        - startsAt
+        - guestName
+        - guestEmail
+      properties:
+        eventTypeId:
+          type: string
+          minLength: 1
+        startsAt:
+          type: string
+          format: date-time
+          description: Start time in UTC with a Z suffix.
+        guestName:
+          type: string
+          minLength: 1
+        guestEmail:
+          type: string
+          format: email
+        comment:
+          type: string
     EventType:
       type: object
       required:

@@ -1,5 +1,11 @@
 import express from "express";
-import { getAvailableSlots, getBookingSchedule, prepareBookingOverlapLookup } from "./availability.js";
+import {
+  getAvailableSlots,
+  getBookingSchedule,
+  prepareBookingOverlapLookup,
+  prepareEventTypeDurationLookup,
+} from "./availability.js";
+import { bookingCreation } from "./create-booking.js";
 import { eventTypeCreation } from "./create-event-type.js";
 import { openDatabase } from "./database.js";
 
@@ -11,10 +17,9 @@ export function createApp(database = openDatabase(":memory:"), now = Date.now) {
     FROM event_types
     ORDER BY id
   `);
-  const findEventTypeDuration = database.prepare(`
-    SELECT duration_minutes AS durationMinutes FROM event_types WHERE id = ?
-  `);
+  const findEventTypeDuration = prepareEventTypeDurationLookup(database);
   const findBookingOverlaps = prepareBookingOverlapLookup(database);
+  app.use("/bookings", bookingCreation(database, now, findEventTypeDuration, findBookingOverlaps));
 
   app.get("/health", (_request, response) => {
     response.status(200).json({ status: "ok" });
@@ -34,9 +39,7 @@ export function createApp(database = openDatabase(":memory:"), now = Date.now) {
 
   app.get("/event-types/:eventTypeId/slots", (request, response) => {
     try {
-      const eventType = findEventTypeDuration.get(request.params.eventTypeId) as
-        | { durationMinutes: number }
-        | undefined;
+      const eventType = findEventTypeDuration(request.params.eventTypeId);
       if (!eventType) {
         response.status(404).json({
           code: "EVENT_TYPE_NOT_FOUND",

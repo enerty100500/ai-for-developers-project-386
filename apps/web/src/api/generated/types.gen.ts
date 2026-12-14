@@ -9,6 +9,25 @@ export type AvailableSlot = {
     endsAt: string;
 };
 
+export type Booking = BookingInput & {
+    id: string;
+    /**
+     * End time computed by the server, in UTC with a Z suffix.
+     */
+    endsAt: string;
+};
+
+export type BookingInput = {
+    eventTypeId: string;
+    /**
+     * Start time in UTC with a Z suffix.
+     */
+    startsAt: string;
+    guestName: string;
+    guestEmail: string;
+    comment?: string;
+};
+
 export type EventType = {
     id: string;
     title: string;
@@ -22,6 +41,77 @@ export type EventTypeAvailability = {
     timeZone: 'Europe/Moscow';
     slots: Array<AvailableSlot>;
 };
+
+export type CreateBookingData = {
+    body: BookingInput;
+    path?: never;
+    query?: never;
+    url: '/bookings';
+};
+
+export type CreateBookingErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: {
+        code: 'INVALID_INPUT';
+        message: string;
+        fieldErrors?: {
+            [key: string]: string;
+        };
+    };
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: {
+        code: 'EVENT_TYPE_NOT_FOUND';
+        message: string;
+        fieldErrors?: {
+            [key: string]: string;
+        };
+    };
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: {
+        code: 'SLOT_TAKEN';
+        message: string;
+        fieldErrors?: {
+            [key: string]: string;
+        };
+    };
+    /**
+     * Client error
+     */
+    422: {
+        code: 'INVALID_SLOT';
+        message: string;
+        fieldErrors?: {
+            [key: string]: string;
+        };
+    };
+    /**
+     * Service unavailable.
+     */
+    503: {
+        code: 'TEMPORARY_UNAVAILABLE';
+        message: string;
+        fieldErrors?: {
+            [key: string]: string;
+        };
+    };
+};
+
+export type CreateBookingError = CreateBookingErrors[keyof CreateBookingErrors];
+
+export type CreateBookingResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: Booking;
+};
+
+export type CreateBookingResponse = CreateBookingResponses[keyof CreateBookingResponses];
 
 export type ListEventTypesData = {
     body?: never;

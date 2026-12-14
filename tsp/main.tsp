@@ -83,3 +83,45 @@ model EventTypeNotFound {
 @get
 op listEventTypeSlots(@path eventTypeId: string):
   EventTypeAvailability | EventTypeNotFound | TemporaryUnavailable;
+
+model BookingInput {
+  @minLength(1)
+  eventTypeId: string;
+
+  @doc("Start time in UTC with a Z suffix.")
+  startsAt: utcDateTime;
+
+  @minLength(1)
+  guestName: string;
+
+  @format("email")
+  guestEmail: string;
+
+  comment?: string;
+}
+
+model Booking extends BookingInput {
+  id: string;
+
+  @doc("End time computed by the server, in UTC with a Z suffix.")
+  endsAt: utcDateTime;
+}
+
+@error
+model InvalidSlot {
+  @statusCode statusCode: 422;
+  @body body: Error<"INVALID_SLOT">;
+}
+
+@error
+model SlotTaken {
+  @statusCode statusCode: 409;
+  @body body: Error<"SLOT_TAKEN">;
+}
+
+@route("/bookings")
+@post
+op createBooking(@body booking: BookingInput): {
+  @statusCode statusCode: 201;
+  @body body: Booking;
+} | InvalidInput | EventTypeNotFound | InvalidSlot | SlotTaken | TemporaryUnavailable;

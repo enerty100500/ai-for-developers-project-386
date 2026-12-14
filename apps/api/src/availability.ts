@@ -84,6 +84,14 @@ export function prepareBookingOverlapLookup(database: DatabaseSync) {
     overlappingBookings.all(startsAt, endsAt) as SlotInterval[];
 }
 
+export function prepareEventTypeDurationLookup(database: DatabaseSync) {
+  const eventTypeDuration = database.prepare(`
+    SELECT duration_minutes AS durationMinutes FROM event_types WHERE id = ?
+  `);
+  return (eventTypeId: string) =>
+    eventTypeDuration.get(eventTypeId) as { durationMinutes: number } | undefined;
+}
+
 export function getAvailableSlots(
   schedule: BookingSchedule,
   durationMinutes: number,

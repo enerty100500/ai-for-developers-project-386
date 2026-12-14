@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
+  createBooking,
   listEventTypes,
   listEventTypeSlots,
   type AvailableSlot,
+  type Booking,
   type EventType,
   type EventTypeAvailability,
 } from "./api/generated/index.js";
@@ -16,6 +18,11 @@ type Calendar =
   | { eventType: EventType; status: "error" }
   | { eventType: EventType; status: "ready"; availability: EventTypeAvailability };
 
+type Submission =
+  | { status: "idle" | "saving" }
+  | { status: "error" | "refreshing" | "refresh-error"; message: string }
+  | { status: "confirmed"; booking: Booking };
+
 const DAY = 24 * 60 * 60 * 1000;
 const dateLabel = new Intl.DateTimeFormat("ru-RU", {
   weekday: "short",
@@ -24,9 +31,24 @@ const dateLabel = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "UTC",
 });
 
-function BookingCalendar({ availability }: { availability: EventTypeAvailability }) {
+function formatCalendarDate(date: string) {
+  return dateLabel.format(Date.parse(`${date}T00:00:00Z`));
+}
+
+function BookingCalendar({
+  eventType,
+  initialAvailability,
+  onConfirmingChange,
+}: {
+  eventType: EventType;
+  initialAvailability: EventTypeAvailability;
+  onConfirmingChange: (confirming: boolean) => void;
+}) {
+  const [availability, setAvailability] = useState(initialAvailability);
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedSlot, setSelectedSlot] = useState<AvailableSlot>();
+  const [showForm, setShowForm] = useState(false);
+  const [submission, setSubmission] = useState<Submission>({ status: "idle" });
   const { dateFrom, dateTo, slots, timeZone } = availability;
   const moscowDate = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone });
   const timeLabel = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone });
@@ -41,20 +63,96 @@ function BookingCalendar({ availability }: { availability: EventTypeAvailability
     dates.get(moscowDate.format(Date.parse(slot.startsAt)))?.push(slot);
   }
 
-  const slotsOnSelectedDate = dates.get(selectedDate);
+  const slotsOnSelectedDate = dates.get(selectedDate) ?? [];
   const formatTime = ({ startsAt, endsAt }: AvailableSlot) =>
     `${timeLabel.format(Date.parse(startsAt))}–${timeLabel.format(Date.parse(endsAt))}`;
+  const formatSelection = (slot: AvailableSlot) => {
+    const date = formatCalendarDate(moscowDate.format(Date.parse(slot.startsAt)));
+    return `${eventType.title} · ${date} · ${formatTime(slot)} МСК`;
+  };
+  const isPending = submission.status === "saving" || submission.status === "refreshing";
+
+  async function refreshSlots(message: string) {
+    setSelectedSlot(undefined);
+    setSubmission({ status: "refreshing", message });
+    try {
+      const { data } = await listEventTypeSlots({
+        path: { eventTypeId: eventType.id },
+        throwOnError: true,
+      });
+      setAvailability(data);
+      setSubmission({ status: "error", message });
+    } catch {
+      setSubmission({ status: "refresh-error", message });
+    }
+  }
+
+  async function submitBooking(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedSlot || isPending) {
+      return;
+    }
+
+    const fields = new FormData(event.currentTarget);
+    const comment = String(fields.get("comment") ?? "");
+    setSubmission({ status: "saving" });
+    onConfirmingChange(true);
+
+    try {
+      const { data, error } = await createBooking({
+        body: {
+          eventTypeId: eventType.id,
+          startsAt: selectedSlot.startsAt,
+          guestName: String(fields.get("guestName") ?? ""),
+          guestEmail: String(fields.get("guestEmail") ?? ""),
+          comment: comment || undefined,
+        },
+      });
+      if (data) {
+        setSubmission({ status: "confirmed", booking: data });
+      } else if (error?.code === "SLOT_TAKEN" || error?.code === "INVALID_SLOT") {
+        await refreshSlots(error.message);
+      } else {
+        const fieldMessages = Object.values(error?.fieldErrors ?? {}).join(" ");
+        setSubmission({
+          status: "error",
+          message: fieldMessages || error?.message || "Не удалось подтвердить запись. Попробуйте позже.",
+        });
+      }
+    } catch {
+      setSubmission({ status: "error", message: "Не удалось подтвердить запись. Попробуйте позже." });
+    } finally {
+      onConfirmingChange(false);
+    }
+  }
+
+  if (submission.status === "confirmed") {
+    return (
+      <div role="status">
+        <h3>Запись подтверждена</h3>
+        <p>{formatSelection(submission.booking)}</p>
+      </div>
+    );
+  }
 
   return (
     <>
       <p>Часовой пояс владельца: Москва (МСК, {timeZone}).</p>
-      {slots.length === 0 ? (
+      {submission.status === "refresh-error" ? (
+        <>
+          <p>Не удалось обновить свободное время.</p>
+          <button type="button" onClick={() => void refreshSlots(submission.message)}>
+            Обновить свободное время
+          </button>
+        </>
+      ) : slots.length === 0 ? (
         <p>На ближайшие 14 дней свободного времени нет.</p>
       ) : (
         <label>
           Дата встречи{" "}
           <select
-            value={selectedDate}
+            value={slotsOnSelectedDate.length > 0 ? selectedDate : ""}
+            disabled={isPending}
             onChange={(event) => {
               setSelectedDate(event.target.value);
               setSelectedSlot(undefined);
@@ -63,15 +161,15 @@ function BookingCalendar({ availability }: { availability: EventTypeAvailability
             <option value="">Выберите дату</option>
             {[...dates].map(([date, daySlots]) => (
               <option key={date} value={date} disabled={daySlots.length === 0}>
-                {dateLabel.format(Date.parse(`${date}T00:00:00Z`))}
+                {formatCalendarDate(date)}
                 {daySlots.length === 0 ? " — нет свободного времени" : ""}
               </option>
             ))}
           </select>
         </label>
       )}
-      {slotsOnSelectedDate && (
-        <fieldset className="booking-times">
+      {submission.status !== "refresh-error" && slotsOnSelectedDate.length > 0 && (
+        <fieldset className="booking-times" disabled={isPending}>
           <legend>Свободное время</legend>
           {slotsOnSelectedDate.map((slot) => (
             <label key={slot.startsAt}>
@@ -80,14 +178,44 @@ function BookingCalendar({ availability }: { availability: EventTypeAvailability
                 name="booking-slot"
                 value={slot.startsAt}
                 checked={selectedSlot?.startsAt === slot.startsAt}
-                onChange={() => setSelectedSlot(slot)}
+                onChange={() => {
+                  setSelectedSlot(slot);
+                  setShowForm(true);
+                  setSubmission({ status: "idle" });
+                }}
               />
               {formatTime(slot)}
             </label>
           ))}
         </fieldset>
       )}
-      {selectedSlot && <p role="status">Выбрано: {formatTime(selectedSlot)} МСК.</p>}
+      {showForm && (
+        <form aria-label="Подтверждение записи" onSubmit={(event) => void submitBooking(event)}>
+          <fieldset className="booking-fields" disabled={isPending}>
+            <label>
+              Имя
+              <input name="guestName" autoComplete="name" required />
+            </label>
+            <label>
+              Email
+              <input name="guestEmail" type="email" autoComplete="email" required />
+            </label>
+            <label>
+              Комментарий (необязательно)
+              <textarea name="comment" rows={3} />
+            </label>
+            <p role="status">
+              {selectedSlot ? `Выбрано: ${formatSelection(selectedSlot)}` : "Выберите свободное время."}
+            </p>
+            <button type="submit" className="booking-link" disabled={!selectedSlot}>
+              {submission.status === "saving" ? "Подтверждаем…" : "Подтвердить запись"}
+            </button>
+          </fieldset>
+          {(submission.status === "error" ||
+            submission.status === "refreshing" ||
+            submission.status === "refresh-error") && <p role="alert">{submission.message}</p>}
+        </form>
+      )}
     </>
   );
 }
@@ -96,6 +224,7 @@ export function BookingPage() {
   const [catalog, setCatalog] = useState<Catalog>({ status: "loading" });
   const [selectedType, setSelectedType] = useState<EventType>();
   const [calendar, setCalendar] = useState<Calendar>();
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     const request = new AbortController();
@@ -162,6 +291,7 @@ export function BookingPage() {
                   type="button"
                   aria-label={`Выбрать тип встречи: ${eventType.title}`}
                   aria-pressed={selectedType === eventType}
+                  disabled={confirming}
                   onClick={() => {
                     if (selectedType !== eventType) {
                       setSelectedType(eventType);
@@ -184,7 +314,12 @@ export function BookingPage() {
             <p role="alert">Свободное время пока недоступно. Попробуйте позже.</p>
           )}
           {currentCalendar?.status === "ready" && (
-            <BookingCalendar key={selectedType.id} availability={currentCalendar.availability} />
+            <BookingCalendar
+              key={selectedType.id}
+              eventType={selectedType}
+              initialAvailability={currentCalendar.availability}
+              onConfirmingChange={setConfirming}
+            />
           )}
         </section>
       )}

@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 
 export function openDatabase(path: string) {
-  const database = new DatabaseSync(path);
+  const database = new DatabaseSync(path, { timeout: 1_000 });
   database.exec(`
     CREATE TABLE IF NOT EXISTS event_types (
       id TEXT PRIMARY KEY,
