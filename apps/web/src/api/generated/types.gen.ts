@@ -42,6 +42,37 @@ export type EventTypeAvailability = {
     slots: Array<AvailableSlot>;
 };
 
+export type ListBookingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/bookings';
+};
+
+export type ListBookingsErrors = {
+    /**
+     * Service unavailable.
+     */
+    503: {
+        code: 'TEMPORARY_UNAVAILABLE';
+        message: string;
+        fieldErrors?: {
+            [key: string]: string;
+        };
+    };
+};
+
+export type ListBookingsError = ListBookingsErrors[keyof ListBookingsErrors];
+
+export type ListBookingsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Array<Booking>;
+};
+
+export type ListBookingsResponse = ListBookingsResponses[keyof ListBookingsResponses];
+
 export type CreateBookingData = {
     body: BookingInput;
     path?: never;

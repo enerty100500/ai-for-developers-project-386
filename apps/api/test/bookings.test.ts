@@ -47,6 +47,9 @@ function bookingClient(port: number) {
     getSlots() {
       return fetch(`${url}/event-types/review/slots`);
     },
+    getBookings() {
+      return fetch(`${url}/bookings`);
+    },
   };
 }
 
@@ -92,6 +95,64 @@ test("the guest confirms a booking and gets their complete reservation in UTC", 
     endsAt: "2026-12-15T08:00:00.000Z",
     comment: "Обсудим итоги",
   });
+});
+
+test("the owner sees all upcoming bookings in chronological order across event types", async (t) => {
+  const calendar = await startCalendar(t);
+  await calendar.addEventType("review", 60);
+  await calendar.addEventType("consultation", 30);
+
+  const latest = await calendar.book({
+    ...guest,
+    startsAt: "2026-12-15T10:00:00Z",
+  });
+  assert.equal(latest.status, 201);
+  const { id: latestId } = await latest.json();
+
+  const earliest = await calendar.book({
+    ...guest,
+    startsAt: "2026-12-15T07:00:00Z",
+  });
+  assert.equal(earliest.status, 201);
+  await earliest.json();
+
+  const startingNow = await calendar.book({
+    ...guest,
+    startsAt: "2026-12-15T08:00:00Z",
+  });
+  assert.equal(startingNow.status, 201);
+  await startingNow.json();
+
+  const next = await calendar.book({
+    eventTypeId: "consultation",
+    startsAt: "2026-12-15T09:00:00Z",
+    guestName: "Иван",
+    guestEmail: "ivan@example.com",
+    comment: "Нужна консультация",
+  });
+  assert.equal(next.status, 201);
+  const { id: nextId } = await next.json();
+
+  calendar.setNow("2026-12-15T08:00:00Z");
+  const response = await calendar.getBookings();
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), [
+    {
+      id: nextId,
+      eventTypeId: "consultation",
+      startsAt: "2026-12-15T09:00:00.000Z",
+      endsAt: "2026-12-15T09:30:00.000Z",
+      guestName: "Иван",
+      guestEmail: "ivan@example.com",
+      comment: "Нужна консультация",
+    },
+    {
+      ...guest,
+      id: latestId,
+      startsAt: "2026-12-15T10:00:00.000Z",
+      endsAt: "2026-12-15T11:00:00.000Z",
+    },
+  ]);
 });
 
 test("booking rejects malformed data, including non-UTC and impossible timestamps", async (t) => {
@@ -185,7 +246,7 @@ test("booking rejects a partial overlap across event types and allows adjacency"
   assert.equal(Object.hasOwn(booking, "comment"), false);
 });
 
-test("parallel overlapping bookings to independent servers yield one success and one conflict", { timeout: 10_000 }, async (t) => {
+test("parallel overlapping bookings to independent servers persist only the winning confirmation", { timeout: 10_000 }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "calendar-bookings-"));
   const path = join(directory, "bookings.sqlite");
   const workers: { worker: Worker; exited: Promise<unknown> }[] = [];
@@ -230,6 +291,11 @@ test("parallel overlapping bookings to independent servers yield one success and
   const payloads = await Promise.all(responses.map((response) => response.json()));
   const conflict = payloads[responses.findIndex(({ status }) => status === 409)];
   assert.equal(conflict.code, "SLOT_TAKEN");
+
+  const confirmation = payloads[responses.findIndex(({ status }) => status === 201)];
+  const bookings = await second.getBookings();
+  assert.equal(bookings.status, 200);
+  assert.deepEqual(await bookings.json(), [confirmation]);
 });
 
 test("temporary SQLite locks return 503 and the guest can retry after release", async (t) => {

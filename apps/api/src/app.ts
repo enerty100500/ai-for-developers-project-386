@@ -5,6 +5,7 @@ import {
   prepareBookingOverlapLookup,
   prepareEventTypeDurationLookup,
 } from "./availability.js";
+import { serializeBooking, type StoredBooking } from "./booking.js";
 import { bookingCreation } from "./create-booking.js";
 import { eventTypeCreation } from "./create-event-type.js";
 import { openDatabase } from "./database.js";
@@ -20,6 +21,13 @@ export function createApp(database = openDatabase(":memory:"), now = Date.now) {
   const findEventTypeDuration = prepareEventTypeDurationLookup(database);
   const findBookingOverlaps = prepareBookingOverlapLookup(database);
   app.use("/bookings", bookingCreation(database, now, findEventTypeDuration, findBookingOverlaps));
+  const listUpcomingBookings = database.prepare(`
+    SELECT id, event_type_id AS eventTypeId, starts_at AS startsAt, ends_at AS endsAt,
+           guest_name AS guestName, guest_email AS guestEmail, comment
+    FROM bookings
+    WHERE starts_at > ?
+    ORDER BY starts_at
+  `);
 
   app.get("/health", (_request, response) => {
     response.status(200).json({ status: "ok" });
@@ -64,6 +72,19 @@ export function createApp(database = openDatabase(":memory:"), now = Date.now) {
       response.status(503).json({
         code: "TEMPORARY_UNAVAILABLE",
         message: "Свободное время пока недоступно. Попробуйте позже.",
+      });
+    }
+  });
+
+  app.get("/bookings", (_request, response) => {
+    try {
+      const bookings = listUpcomingBookings.all(now()) as StoredBooking[];
+      response.status(200).json(bookings.map(serializeBooking));
+    } catch (error) {
+      console.error("Could not read upcoming bookings", error);
+      response.status(503).json({
+        code: "TEMPORARY_UNAVAILABLE",
+        message: "Предстоящие записи пока недоступны. Попробуйте позже.",
       });
     }
   });

@@ -1,13 +1,60 @@
-import { useState, type FormEvent } from "react";
-import { createEventType } from "./api/generated/index.js";
+import { useEffect, useState, type FormEvent } from "react";
+import { createEventType, listBookings, listEventTypes, type Booking } from "./api/generated/index.js";
 
 type Submission =
   | { status: "idle" | "saving" }
   | { status: "saved"; title: string }
   | { status: "error"; message: string };
 
+type UpcomingBookings =
+  | { status: "loading" | "error" }
+  | { status: "ready"; bookings: (Booking & { eventTypeTitle: string })[] };
+
+const timeZone = "Europe/Moscow";
+const moscowDate = new Intl.DateTimeFormat("ru-RU", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone,
+});
+const moscowTime = new Intl.DateTimeFormat("ru-RU", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone,
+});
+
 export function OwnerPage() {
   const [submission, setSubmission] = useState<Submission>({ status: "idle" });
+  const [upcoming, setUpcoming] = useState<UpcomingBookings>({ status: "loading" });
+
+  useEffect(() => {
+    const request = new AbortController();
+    const options = { signal: request.signal, throwOnError: true } as const;
+
+    async function loadBookings() {
+      try {
+        const { data: bookings } = await listBookings(options);
+        const eventTypes = bookings.length > 0 ? (await listEventTypes(options)).data : [];
+        const titles = new Map(eventTypes.map(({ id, title }) => [id, title]));
+        if (!request.signal.aborted) {
+          setUpcoming({
+            status: "ready",
+            bookings: bookings.map((booking) => ({
+              ...booking,
+              eventTypeTitle: titles.get(booking.eventTypeId) ?? booking.eventTypeId,
+            })),
+          });
+        }
+      } catch {
+        if (!request.signal.aborted) {
+          setUpcoming({ status: "error" });
+        }
+      }
+    }
+
+    void loadBookings();
+    return () => request.abort();
+  }, []);
 
   async function submitEventType(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,6 +89,33 @@ export function OwnerPage() {
   return (
     <main className="owner-page">
       <h1>Календарь владельца</h1>
+      <section aria-labelledby="upcoming-bookings-heading">
+        <h2 id="upcoming-bookings-heading">Предстоящие записи</h2>
+        {upcoming.status === "loading" && <p role="status">Загружаем записи…</p>}
+        {upcoming.status === "error" && (
+          <p role="alert">Предстоящие записи пока недоступны. Попробуйте позже.</p>
+        )}
+        {upcoming.status === "ready" && (
+          upcoming.bookings.length === 0 ? (
+            <p>Пока нет предстоящих записей.</p>
+          ) : (
+            <ul>
+              {upcoming.bookings.map((booking) => {
+                const start = new Date(booking.startsAt);
+                const end = new Date(booking.endsAt);
+                return (
+                  <li key={booking.id}>
+                    <h3>{booking.eventTypeTitle}</h3>
+                    <p>{moscowDate.format(start)}, {moscowTime.format(start)}–{moscowTime.format(end)} МСК</p>
+                    <p>{booking.guestName} · {booking.guestEmail}</p>
+                    {booking.comment && <p>{booking.comment}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        )}
+      </section>
       <section>
         <h2 id="create-event-type-heading">Создать тип встречи</h2>
         <form

@@ -7,6 +7,7 @@ import {
   type prepareBookingOverlapLookup,
   type prepareEventTypeDurationLookup,
 } from "./availability.js";
+import { serializeBooking } from "./booking.js";
 import { invalidInput, rejectInvalidJson } from "./json-input.js";
 
 type BookingInput = {
@@ -76,15 +77,15 @@ export function bookingCreation(
       }
 
       const id = randomUUID();
-      const booking = {
+      const booking = serializeBooking({
         id,
         eventTypeId,
-        startsAt: new Date(startsAt).toISOString(),
-        endsAt: new Date(endsAt).toISOString(),
+        startsAt,
+        endsAt,
         guestName,
         guestEmail,
-        comment,
-      };
+        comment: comment ?? null,
+      });
       insertBooking.run(id, eventTypeId, startsAt, endsAt, guestName, guestEmail, comment ?? null);
       database.exec("COMMIT");
       return { status: 201, body: booking };

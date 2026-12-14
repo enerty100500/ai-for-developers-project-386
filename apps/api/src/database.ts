@@ -21,6 +21,7 @@ export function openDatabase(path: string) {
     ) STRICT;
 
     CREATE INDEX IF NOT EXISTS bookings_ends_at ON bookings (ends_at);
+    CREATE INDEX IF NOT EXISTS bookings_starts_at ON bookings (starts_at);
   `);
   return database;
 }

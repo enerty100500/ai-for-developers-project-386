@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --only-shell --with-deps chromium
       - run: pnpm check
       - name: Check generated OpenAPI and SDK are committed
         run: |

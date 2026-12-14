@@ -119,6 +119,11 @@ model SlotTaken {
   @body body: Error<"SLOT_TAKEN">;
 }
 
+@doc("Bookings of all event types starting after the current server time, ordered by start time.")
+@route("/bookings")
+@get
+op listBookings(): Booking[] | TemporaryUnavailable;
+
 @route("/bookings")
 @post
 op createBooking(@body booking: BookingInput): {
