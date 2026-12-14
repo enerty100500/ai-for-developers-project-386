@@ -29,12 +29,12 @@ function LandingPage() {
             Записаться
             <span aria-hidden="true">→</span>
           </a>
-          <p className="booking-note">Онлайн-запись ещё готовится.</p>
+          <p className="booking-note">Выберите формат встречи и удобное время для записи.</p>
           <p className="booking-note"><a href="/owner">Календарь владельца</a></p>
         </div>
 
         <section className="booking-guide" aria-labelledby="booking-guide-heading">
-          <h2 id="booking-guide-heading">Как будет работать запись</h2>
+          <h2 id="booking-guide-heading">Как работает запись</h2>
           <ol className="booking-steps">
             <li>
               <h3>Выберите формат встречи</h3>
