@@ -8,6 +8,7 @@ import {
   type EventType,
   type EventTypeAvailability,
 } from "./api/generated/index.js";
+import { SiteHeader } from "./SiteHeader.js";
 
 type Catalog =
   | { status: "loading" }
@@ -141,7 +142,7 @@ function BookingCalendar({
       {submission.status === "refresh-error" ? (
         <>
           <p>Не удалось обновить свободное время.</p>
-          <button type="button" onClick={() => void refreshSlots(submission.message)}>
+          <button className="button-secondary" type="button" onClick={() => void refreshSlots(submission.message)}>
             Обновить свободное время
           </button>
         </>
@@ -271,58 +272,64 @@ export function BookingPage() {
   const currentCalendar = calendar?.eventType === selectedType ? calendar : undefined;
 
   return (
-    <main className="booking-page">
-      <h1>Запись на встречу</h1>
-      {catalog.status === "loading" && <p role="status">Загружаем типы встреч…</p>}
-      {catalog.status === "error" && (
-        <p role="alert">Каталог пока недоступен. Попробуйте позже.</p>
-      )}
-      {catalog.status === "ready" && (
-        catalog.eventTypes.length === 0 ? (
-          <p>Пока нет доступных типов встреч.</p>
-        ) : (
-          <ul>
-            {catalog.eventTypes.map((eventType) => (
-              <li key={eventType.id}>
-                <h2>{eventType.title}</h2>
-                <p>{eventType.description}</p>
-                <p>Длительность: {eventType.durationMinutes} мин.</p>
-                <button
-                  type="button"
-                  aria-label={`Выбрать тип встречи: ${eventType.title}`}
-                  aria-pressed={selectedType === eventType}
-                  disabled={confirming}
-                  onClick={() => {
-                    if (selectedType !== eventType) {
-                      setSelectedType(eventType);
-                      setCalendar(undefined);
-                    }
-                  }}
-                >
-                  Выбрать тип встречи
-                </button>
-              </li>
-            ))}
-          </ul>
-        )
-      )}
-      {selectedType && (
-        <section aria-labelledby="booking-calendar-heading">
-          <h2 id="booking-calendar-heading">Выбор времени: {selectedType.title}</h2>
-          {!currentCalendar && <p role="status">Загружаем свободное время…</p>}
-          {currentCalendar?.status === "error" && (
-            <p role="alert">Свободное время пока недоступно. Попробуйте позже.</p>
-          )}
-          {currentCalendar?.status === "ready" && (
-            <BookingCalendar
-              key={selectedType.id}
-              eventType={selectedType}
-              initialAvailability={currentCalendar.availability}
-              onConfirmingChange={setConfirming}
-            />
-          )}
-        </section>
-      )}
-    </main>
+    <div className="site-page">
+      <SiteHeader showHomeLink />
+      <main className="booking-page">
+        <p className="eyebrow">Бронирование встречи</p>
+        <h1>Запись на встречу</h1>
+        <p className="page-lead">Выберите формат встречи и удобное свободное время.</p>
+        {catalog.status === "loading" && <p role="status">Загружаем типы встреч…</p>}
+        {catalog.status === "error" && (
+          <p role="alert">Каталог пока недоступен. Попробуйте позже.</p>
+        )}
+        {catalog.status === "ready" && (
+          catalog.eventTypes.length === 0 ? (
+            <p className="empty-state">Пока нет доступных типов встреч.</p>
+          ) : (
+            <ul className="booking-type-list">
+              {catalog.eventTypes.map((eventType) => (
+                <li key={eventType.id}>
+                  <h2>{eventType.title}</h2>
+                  <p>{eventType.description}</p>
+                  <p className="event-duration">Длительность: {eventType.durationMinutes} мин.</p>
+                  <button
+                    className="button-secondary"
+                    type="button"
+                    aria-label={`Выбрать тип встречи: ${eventType.title}`}
+                    aria-pressed={selectedType === eventType}
+                    disabled={confirming}
+                    onClick={() => {
+                      if (selectedType !== eventType) {
+                        setSelectedType(eventType);
+                        setCalendar(undefined);
+                      }
+                    }}
+                  >
+                    Выбрать тип встречи
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        )}
+        {selectedType && (
+          <section className="booking-calendar" aria-labelledby="booking-calendar-heading">
+            <h2 id="booking-calendar-heading">Выбор времени: {selectedType.title}</h2>
+            {!currentCalendar && <p role="status">Загружаем свободное время…</p>}
+            {currentCalendar?.status === "error" && (
+              <p role="alert">Свободное время пока недоступно. Попробуйте позже.</p>
+            )}
+            {currentCalendar?.status === "ready" && (
+              <BookingCalendar
+                key={selectedType.id}
+                eventType={selectedType}
+                initialAvailability={currentCalendar.availability}
+                onConfirmingChange={setConfirming}
+              />
+            )}
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
